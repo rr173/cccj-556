@@ -85,3 +85,42 @@ Finally import the footage::
         # now finally import the generated media
         mob.import_dnxhd_essence("sample.dnxhd", edit_rate, tape_clip)
         mob.import_audio_essence("sample.wav", edit_rate)
+
+Linking selected packages from an MXF
+--------------------------------------
+
+Instead of linking every package in an OP-Atom MXF file, you can pick the
+material packages you want by MobID. Packages whose metadata is damaged are
+handled individually: complete packages still link, and every rejected
+request comes back with a reason and a byte offset.
+
+Create a new AAF from a local MXF and a list of MobIDs::
+
+    import aaf2
+
+    report = aaf2.link_mxf_packages(
+        "media.mxf",
+        [material_mob_id, another_mob_id],
+        "selected.aaf")
+
+    for mob_id in report.success:
+        print("linked:", mob_id)
+
+    for failure in report.failed:
+        print("rejected:", failure.mob_id,
+              failure.reason, "at byte", failure.offset)
+
+The target AAF must not exist yet. If every requested package fails, no AAF
+file is created. The result contains only the successful packages and their
+source package dependencies; shared source packages appear once and no media
+bytes are copied. Reopen the AAF and find the mobs by their original MobIDs::
+
+    with aaf2.open("selected.aaf", "r") as f:
+        master_mob = f.content.mobs.get(material_mob_id)
+
+The same operation is available on an open file::
+
+    with aaf2.open("selected.aaf", "w") as f:
+        report = f.content.link_external_mxf_packages(
+            "media.mxf", [material_mob_id])
+

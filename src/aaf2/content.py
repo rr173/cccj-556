@@ -74,6 +74,17 @@ class ContentStorage(core.AAFObject):
             raise Exception("can only link OPAtom mxf files")
         return m.link(self.root)
 
+    def link_external_mxf_packages(self, path, mob_ids):
+        """
+        Link only the selected OP-Atom MXF packages, identified by their
+        MobID, into this AAF file. Each requested id gets an explicit
+        result; only packages whose full dependency graph is intact are
+        linked. See :func:`aaf2.link_mxf_packages` for the standalone
+        entry point and the report structure.
+        """
+        m = mxf.MXFFile(path)
+        return m.link_packages(self.root, mob_ids)
+
     def link_external_wav(self, metadata):
         """
         Create a link source MOB to a wav file, along with a corresponding master MOB and tape MOB.
